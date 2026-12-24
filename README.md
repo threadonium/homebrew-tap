@@ -34,6 +34,7 @@ brew myapps list
 <!-- apps -->
 | 软件 | 版本 | 格式 | 架构 | 安装 |
 |---|---|---|---|---|
+| [EgoLite](https://github.com/citrolabs/ego-lite) | 0.6.6.28 | DMG | arm64 | `brew install --cask threadonium/tap/egolite` |
 | [Filee](https://github.com/KnifeLemon/Filee) | 2.8.0 | DMG | arm64 / x86_64 | `brew install --cask threadonium/tap/filee` |
 | [Sapphire](https://github.com/cshariq/Sapphire) | 3.7 | PKG | 通用 | `brew install --cask threadonium/tap/sapphire` |
 <!-- /apps -->

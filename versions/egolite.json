@@ -1,0 +1,12 @@
+{
+  "version": "0.6.6.28",
+  "tag": "0.6.6.28",
+  "repo": "citrolabs/ego-lite",
+  "name": "EgoLite",
+  "assets": {
+    "arm64": {
+      "url": "https://cdn.ego.app/setup/macos/arm64/egolite-Y7MbxKIuhzFB.dmg",
+      "sha256": "63147bee357b3d0247dd3d4c1ff1177eed51feb7fceccfe46b87743a59c7dd60"
+    }
+  }
+}
