@@ -2,7 +2,6 @@
 import json
 import os
 import platform
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -29,7 +28,7 @@ def check(lock):
         if c.get("bundle_id"):
             assert read("plutil", "-extract", "CFBundleIdentifier", "raw", plist) == c["bundle_id"]
         executable = read("plutil", "-extract", "CFBundleExecutable", "raw", plist)
-        run("lipo", "-verify_arch", platform.machine(), path / "Contents/MacOS" / executable)
+        run("lipo", path / "Contents/MacOS" / executable, "-verify_arch", platform.machine())
     for receipt in receipts:
         run("pkgutil", "--pkg-info", receipt)
 
