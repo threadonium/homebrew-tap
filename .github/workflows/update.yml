@@ -93,7 +93,7 @@ jobs:
           git commit -m 'Update verified macOS releases'
           git push origin HEAD:main
   report:
-    if: ${{ !cancelled() && needs.plan.outputs.failed != '[]' }}
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.failed != '[]' }}
     needs: plan
     runs-on: ubuntu-latest
     steps:
