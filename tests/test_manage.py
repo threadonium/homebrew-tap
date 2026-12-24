@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -7,6 +8,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import manage as m
+import ci
 
 
 class Releases(unittest.TestCase):
@@ -17,7 +19,7 @@ class Releases(unittest.TestCase):
                           browser_download_url="https://github.com/cshariq/Sapphire/releases/download/v3.7/Sapphire.pkg")
         self.release = dict(tag_name="v3.7", assets=[self.asset])
         self.fetch = patch.object(m, "fetch", return_value=self.release)
-        self.fetch.start()
+        self.request = self.fetch.start()
         self.addCleanup(self.fetch.stop)
         self.hash = patch.object(m, "checksum", return_value="a"*64)
         self.checksum = self.hash.start()
@@ -56,10 +58,22 @@ class Releases(unittest.TestCase):
             m.candidate(self.config, {"version": "3.10"})
 
     def test_network_failure_isolated(self):
-        self.checksum.side_effect = OSError("offline")
+        self.request.side_effect = OSError("offline")
         changes, failed = m.prepare(["sapphire"], force=True)
+        self.request.assert_called_once_with("cshariq/Sapphire")
         self.assertFalse(changes)
         self.assertEqual(failed, ["sapphire"])
+
+    def test_partial_publication(self):
+        changes = json.loads((m.ROOT/"tests/previous.json").read_text())
+        jobs = [{"name": f"verify {token} {arch}",
+                 "conclusion": "cancelled" if (token, arch) == ("filee", "arm64") else "success"}
+                for token in changes for arch in m.ARCHES]
+        with (patch.dict(os.environ, GITHUB_REPOSITORY="example/test", GITHUB_RUN_ID="123"),
+              patch("subprocess.check_output", return_value=json.dumps([{"jobs": jobs}])),
+              patch.object(m, "write") as write, patch.object(m, "catalog")):
+            ci.publish(changes)
+            write.assert_called_once_with("sapphire", changes["sapphire"])
 
     def test_escape(self):
         self.assertIn(r"\#{", m.ruby('#{exit 1}'))
