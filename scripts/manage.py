@@ -190,6 +190,14 @@ def postflight(c, target):
     require(Path(app).name == app and app.endswith(".app"), "Invalid app name")
     directory = "/Applications" if c["install"]["type"] == "pkg" else "{{appdir}}"
     path = ruby(directory + "/" + app)
+    # PKG payloads usually have no quarantine, and may be owned by root.
+    pkg_check = [] if c["install"]["type"] != "pkg" else [
+        '        /usr/bin/xattr -rs "$1" | /usr/bin/grep -q ": com[.]apple[.]quarantine$" || exit 0',
+        '        if [ ! -w "$1" ]; then',
+        '          echo "Cannot clear quarantine: $1 is not writable" >&2',
+        '          exit 0',
+        '        fi',
+    ]
     return ["",
             '  policy = File.expand_path("~/.config/threadonium-tap/clear-quarantine")',
             f'  bundle = {ruby(bundle)}',
@@ -200,6 +208,7 @@ def postflight(c, target):
             '        [ -d "$1" ] && [ ! -L "$1" ] || exit 0',
             '        id=$(/usr/bin/plutil -extract CFBundleIdentifier raw "$1/Contents/Info.plist") || exit 1',
             '        [ "$id" = "$2" ] || exit 0',
+            *pkg_check,
             '        # Do not follow symlinks outside the installed bundle.',
             '        /usr/bin/xattr -drs com.apple.quarantine "$1"',
             '      SH',

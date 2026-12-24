@@ -23,6 +23,11 @@ cask "sapphire" do
         [ -d "$1" ] && [ ! -L "$1" ] || exit 0
         id=$(/usr/bin/plutil -extract CFBundleIdentifier raw "$1/Contents/Info.plist") || exit 1
         [ "$id" = "$2" ] || exit 0
+        /usr/bin/xattr -rs "$1" | /usr/bin/grep -q ": com[.]apple[.]quarantine$" || exit 0
+        if [ ! -w "$1" ]; then
+          echo "Cannot clear quarantine: $1 is not writable" >&2
+          exit 0
+        fi
         # Do not follow symlinks outside the installed bundle.
         /usr/bin/xattr -drs com.apple.quarantine "$1"
       SH
