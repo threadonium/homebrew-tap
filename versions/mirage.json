@@ -1,0 +1,11 @@
+{
+  "version": "1.1.7",
+  "tag": "v1.1.7",
+  "assets": {
+    "arm64": {
+      "url": "https://github.com/laobamac/MirageWallpaper/releases/download/v1.1.7/Mirage-620-443e1dc9a270-macOS-arm64.zip",
+      "id": 916595818,
+      "sha256": "5829869752d05910f62afc656673726d1ddab6a2d5a2512949edb1301cc6417a"
+    }
+  }
+}

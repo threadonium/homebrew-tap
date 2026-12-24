@@ -18,5 +18,24 @@ cask "filee" do
 
   app "Filee.app"
 
+  postflight do
+    policy = File.expand_path("~/.config/threadonium-tap/clear-quarantine")
+    bundle = "com.filee.app"
+    next unless File.file?(policy) && !File.symlink?(policy) && File.owned?(policy)
+    next unless File.readlines(policy, chomp: true).include?(bundle)
+
+    app = File.join(appdir, "Filee.app")
+    next unless File.directory?(app) && !File.symlink?(app)
+    plist = File.join(app, "Contents/Info.plist")
+    result = system_command "/usr/bin/plutil",
+                            args: ["-extract", "CFBundleIdentifier", "raw", plist],
+                            must_succeed: false
+    next unless result&.stdout&.strip == bundle
+
+    # -s keeps recursive removal from following links outside the bundle.
+    system_command "/usr/bin/xattr", args: ["-drs", "com.apple.quarantine", app],
+                                    must_succeed: false
+  end
+
   caveats "The macOS build is not notarized. Check its source before allowing the first launch in System Settings > Privacy & Security. This DMG provides the GUI only."
 end
