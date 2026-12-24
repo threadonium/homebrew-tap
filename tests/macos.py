@@ -27,13 +27,13 @@ def check(lock):
         plist = path / "Contents/Info.plist"
         if c.get("bundle_id"):
             assert read("plutil", "-extract", "CFBundleIdentifier", "raw", plist) == c["bundle_id"]
-        if c.get("team_id"):
+        if c.get("team_id") or token == "folia":
             assert read("plutil", "-extract", "CFBundleShortVersionString", "raw", plist) == lock["version"]
+        if c.get("team_id"):
             requirement = f'anchor apple generic and certificate leaf[subject.OU] = "{c["team_id"]}"'
             run("codesign", "--verify", "--deep", "-R=" + requirement, path)
             run("spctl", "--assess", "--type", "execute", "--verbose=2", path)
         if token in ("folia", "mirage"):
-            assert read("plutil", "-extract", "CFBundleShortVersionString", "raw", plist) == lock["version"]
             assert "com.apple.quarantine" not in read("/usr/bin/xattr", path).splitlines()
         executable = read("plutil", "-extract", "CFBundleExecutable", "raw", plist)
         run("lipo", path / "Contents/MacOS" / executable, "-verify_arch", platform.machine())

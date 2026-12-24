@@ -42,7 +42,7 @@ CDN 可能原址覆盖文件。即使链接不变，脚本也会检查版本。�
 
 ## 隔离属性
 
-本仓库生成的 Cask 在安装、重新安装和升级时运行 Homebrew 的 postflight。普通的 `brew install --cask`、`brew upgrade` 与 `brew myapps` 都适用。单独运行 `brew update`、应用内升级和手动拖入的应用不会触发处理。
+本仓库生成的 Cask 在安装、重新安装和升级时运行 Homebrew 的 postflight_steps。请先把 Homebrew 更新到支持该接口的版本。普通的 `brew install --cask`、`brew upgrade` 与 `brew myapps` 都适用。单独运行 `brew update`、应用内升级和手动拖入的应用不会触发处理。
 
 默认不清除。个人配置文件为 `~/.config/threadonium-tap/clear-quarantine`，每行一个准确的应用 Bundle ID，不支持通配符。文件必须归当前用户所有且不能是符号链接。可从对应的 `apps/*.toml` 中查找 `bundle_id`。若决定信任某个应用以及它的后续版本，可用文本编辑器将该 ID 加入文件。删除对应行可取消后续处理，移走该文件可全部关闭。关闭不会恢复已移除的属性。
 

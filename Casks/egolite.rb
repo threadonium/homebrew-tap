@@ -12,4 +12,19 @@ cask "egolite" do
   depends_on arch: :arm64
 
   app "ego lite.app"
+
+  policy = File.expand_path("~/.config/threadonium-tap/clear-quarantine")
+  bundle = "com.citrolabs.ego.lite"
+  if File.file?(policy) && !File.symlink?(policy) && File.owned?(policy) &&
+     File.readlines(policy, chomp: true).include?(bundle)
+    postflight_steps do
+      run "/bin/sh", args: ["-c", <<~'SH', "tap-postflight", "{{appdir}}/ego lite.app", bundle], must_succeed: false
+        [ -d "$1" ] && [ ! -L "$1" ] || exit 0
+        id=$(/usr/bin/plutil -extract CFBundleIdentifier raw "$1/Contents/Info.plist") || exit 1
+        [ "$id" = "$2" ] || exit 0
+        # Do not follow symlinks outside the installed bundle.
+        /usr/bin/xattr -drs com.apple.quarantine "$1"
+      SH
+    end
+  end
 end

@@ -11,28 +11,32 @@ cask "mirage" do
   depends_on macos: :sonoma
   depends_on arch: :arm64
 
-  preflight do
-    raise "Requires macOS 14.2 or later" if MacOS.version < "14.2"
+  preflight_steps do
+    run "/bin/sh", args: ["-c", <<~'SH', "tap-check-os", "14.2"]
+      current=$(/usr/bin/sw_vers -productVersion)
+      /usr/bin/awk -v os="$current" -v need="$1" 'BEGIN {
+        split(os, a, "[.]"); split(need, b, "[.]")
+        if (a[1]+0 < b[1]+0 || (a[1] == b[1] && a[2]+0 < b[2]+0)) {
+          print "Requires macOS " need " or later" > "/dev/stderr"; exit 1
+        }
+      }'
+    SH
   end
 
   app "Mirage.app"
 
-  postflight do
-    policy = File.expand_path("~/.config/threadonium-tap/clear-quarantine")
-    bundle = "cn.laobamac.Mirage"
-    next unless File.file?(policy) && !File.symlink?(policy) && File.owned?(policy)
-    next unless File.readlines(policy, chomp: true).include?(bundle)
-
-    app = File.join(appdir, "Mirage.app")
-    next unless File.directory?(app) && !File.symlink?(app)
-    plist = File.join(app, "Contents/Info.plist")
-    result = system_command "/usr/bin/plutil",
-                            args: ["-extract", "CFBundleIdentifier", "raw", plist],
-                            must_succeed: false
-    next unless result&.stdout&.strip == bundle
-
-    # -s keeps recursive removal from following links outside the bundle.
-    system_command "/usr/bin/xattr", args: ["-drs", "com.apple.quarantine", app],
-                                    must_succeed: false
+  policy = File.expand_path("~/.config/threadonium-tap/clear-quarantine")
+  bundle = "cn.laobamac.Mirage"
+  if File.file?(policy) && !File.symlink?(policy) && File.owned?(policy) &&
+     File.readlines(policy, chomp: true).include?(bundle)
+    postflight_steps do
+      run "/bin/sh", args: ["-c", <<~'SH', "tap-postflight", "{{appdir}}/Mirage.app", bundle], must_succeed: false
+        [ -d "$1" ] && [ ! -L "$1" ] || exit 0
+        id=$(/usr/bin/plutil -extract CFBundleIdentifier raw "$1/Contents/Info.plist") || exit 1
+        [ "$id" = "$2" ] || exit 0
+        # Do not follow symlinks outside the installed bundle.
+        /usr/bin/xattr -drs com.apple.quarantine "$1"
+      SH
+    end
   end
 end

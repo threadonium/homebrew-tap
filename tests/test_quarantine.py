@@ -16,7 +16,7 @@ class Cleanup(unittest.TestCase):
         for token in m.tokens():
             c = m.config(token)
             code = "\n".join(m.postflight(c, c["install"]["target"]))
-            self.assertIn('"-drs", "com.apple.quarantine"', code)
+            self.assertIn('xattr -drs com.apple.quarantine "$1"', code)
             self.assertIn(c["bundle_id"], code)
             self.assertNotIn("sudo", code)
         with self.assertRaises(ValueError):
@@ -44,14 +44,12 @@ class Cleanup(unittest.TestCase):
                 subprocess.run(["/usr/bin/xattr", "-w", key, "0081;60000000;Sample;", path], check=True)
             subprocess.run(["/usr/bin/xattr", "-w", "example.keep", "keep", plist], check=True)
             script = """
-def postflight(&block)
+def postflight_steps(&block)
   instance_eval(&block)
 end
-def appdir
-  ENV.fetch("HOME")
-end
-def system_command(cmd, args:, **opts)
-  Struct.new(:stdout).new(IO.popen([cmd, *args], &:read))
+def run(cmd, args:, **opts)
+  expanded = args.map { |arg| arg.gsub("{{appdir}}", ENV.fetch("HOME")) }
+  abort unless system(cmd, *expanded)
 end
 """ + "\n".join(m.postflight(c, app.name))
 
@@ -63,6 +61,10 @@ end
             run()
             self.assertIn(key, attrs(app))
             policy.write_text(c["bundle_id"] + "\n")
+            plist.write_bytes(plistlib.dumps({"CFBundleIdentifier": "example.unrelated"}))
+            run()
+            self.assertIn(key, attrs(app))
+            plist.write_bytes(plistlib.dumps({"CFBundleIdentifier": c["bundle_id"]}))
             run()
             self.assertNotIn(key, attrs(app))
             self.assertNotIn(key, attrs(plist))

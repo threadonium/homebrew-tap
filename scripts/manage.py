@@ -182,30 +182,28 @@ def ruby(value):
 
 
 def postflight(c, target):
-    """Render an opt-in hook for the specific bundle this cask installs."""
+    """Select the per-user policy before Homebrew changes HOME for sandboxed steps."""
     bundle = c.get("bundle_id")
     app = Path(target).name if c["install"]["type"] == "app" else c["install"].get("app")
     if not bundle or not app:
         return []
     require(Path(app).name == app and app.endswith(".app"), "Invalid app name")
-    directory = '"/Applications"' if c["install"]["type"] == "pkg" else "appdir"
-    return ["", "  postflight do",
-            '    policy = File.expand_path("~/.config/threadonium-tap/clear-quarantine")',
-            f'    bundle = {ruby(bundle)}',
-            '    next unless File.file?(policy) && !File.symlink?(policy) && File.owned?(policy)',
-            '    next unless File.readlines(policy, chomp: true).include?(bundle)',
-            '',
-            f'    app = File.join({directory}, {ruby(app)})',
-            '    next unless File.directory?(app) && !File.symlink?(app)',
-            '    plist = File.join(app, "Contents/Info.plist")',
-            '    result = system_command "/usr/bin/plutil",',
-            '                            args: ["-extract", "CFBundleIdentifier", "raw", plist],',
-            '                            must_succeed: false',
-            '    next unless result&.stdout&.strip == bundle',
-            '',
-            '    # -s keeps recursive removal from following links outside the bundle.',
-            '    system_command "/usr/bin/xattr", args: ["-drs", "com.apple.quarantine", app],',
-            '                                    must_succeed: false',
+    directory = "/Applications" if c["install"]["type"] == "pkg" else "{{appdir}}"
+    path = ruby(directory + "/" + app)
+    return ["",
+            '  policy = File.expand_path("~/.config/threadonium-tap/clear-quarantine")',
+            f'  bundle = {ruby(bundle)}',
+            '  if File.file?(policy) && !File.symlink?(policy) && File.owned?(policy) &&',
+            '     File.readlines(policy, chomp: true).include?(bundle)',
+            '    postflight_steps do',
+            f'      run "/bin/sh", args: ["-c", <<~\'SH\', "tap-postflight", {path}, bundle], must_succeed: false',
+            '        [ -d "$1" ] && [ ! -L "$1" ] || exit 0',
+            '        id=$(/usr/bin/plutil -extract CFBundleIdentifier raw "$1/Contents/Info.plist") || exit 1',
+            '        [ "$id" = "$2" ] || exit 0',
+            '        # Do not follow symlinks outside the installed bundle.',
+            '        /usr/bin/xattr -drs com.apple.quarantine "$1"',
+            '      SH',
+            '    end',
             '  end']
 
 
@@ -229,8 +227,16 @@ def render(c, lock):
     target = c["install"]["target"].replace("{version}", lock["version"]).replace("{tag}", lock.get("tag", ""))
     minimum = c["min_macos"].removesuffix(".0")
     if "." in minimum:
-        lines += ["", "  preflight do",
-                  f'    raise "Requires macOS {minimum} or later" if MacOS.version < "{minimum}"',
+        lines += ["", "  preflight_steps do",
+                  f'    run "/bin/sh", args: ["-c", <<~\'SH\', "tap-check-os", {ruby(minimum)}]',
+                  '      current=$(/usr/bin/sw_vers -productVersion)',
+                  '      /usr/bin/awk -v os="$current" -v need="$1" \'BEGIN {',
+                  '        split(os, a, "[.]"); split(need, b, "[.]")',
+                  '        if (a[1]+0 < b[1]+0 || (a[1] == b[1] && a[2]+0 < b[2]+0)) {',
+                  '          print "Requires macOS " need " or later" > "/dev/stderr"; exit 1',
+                  '        }',
+                  '      }\'',
+                  '    SH',
                   "  end"]
     lines += ["", "  " + kind + " " + ruby(target)]
     if kind == "pkg":

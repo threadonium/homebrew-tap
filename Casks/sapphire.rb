@@ -14,22 +14,18 @@ cask "sapphire" do
 
   uninstall pkgutil: ["^com\\.cshariq\\.sapphire$"]
 
-  postflight do
-    policy = File.expand_path("~/.config/threadonium-tap/clear-quarantine")
-    bundle = "com.cshariq.sapphire"
-    next unless File.file?(policy) && !File.symlink?(policy) && File.owned?(policy)
-    next unless File.readlines(policy, chomp: true).include?(bundle)
-
-    app = File.join("/Applications", "Sapphire.app")
-    next unless File.directory?(app) && !File.symlink?(app)
-    plist = File.join(app, "Contents/Info.plist")
-    result = system_command "/usr/bin/plutil",
-                            args: ["-extract", "CFBundleIdentifier", "raw", plist],
-                            must_succeed: false
-    next unless result&.stdout&.strip == bundle
-
-    # -s keeps recursive removal from following links outside the bundle.
-    system_command "/usr/bin/xattr", args: ["-drs", "com.apple.quarantine", app],
-                                    must_succeed: false
+  policy = File.expand_path("~/.config/threadonium-tap/clear-quarantine")
+  bundle = "com.cshariq.sapphire"
+  if File.file?(policy) && !File.symlink?(policy) && File.owned?(policy) &&
+     File.readlines(policy, chomp: true).include?(bundle)
+    postflight_steps do
+      run "/bin/sh", args: ["-c", <<~'SH', "tap-postflight", "/Applications/Sapphire.app", bundle], must_succeed: false
+        [ -d "$1" ] && [ ! -L "$1" ] || exit 0
+        id=$(/usr/bin/plutil -extract CFBundleIdentifier raw "$1/Contents/Info.plist") || exit 1
+        [ "$id" = "$2" ] || exit 0
+        # Do not follow symlinks outside the installed bundle.
+        /usr/bin/xattr -drs com.apple.quarantine "$1"
+      SH
+    end
   end
 end

@@ -45,7 +45,8 @@ def fixture(fmt, kind):
     else:
         run("tar", "czf", archive, "-C", folder, "Nested")
     c = dict(name=token, token=token, repo="threadonium/homebrew-tap", desc="Test only",
-             min_macos="13", install=dict(type=kind, target=target), uninstall=dict(pkgutil=[receipt]))
+             min_macos="14.2", bundle_id=receipt,
+             install=dict(type=kind, target=target, app=name), uninstall=dict(pkgutil=[receipt]))
     asset = dict(url=f"http://127.0.0.1:{server.server_port}/{archive}",
                  sha256=hashlib.sha256(archive.read_bytes()).hexdigest())
     code = m.render(c, dict(version="1.0", assets={"universal": asset}))
@@ -69,10 +70,15 @@ if __name__ == "__main__":
                 "commit", "-m", "Fixtures")
             run("brew", "tap", "threadonium/tap", Path("tap").absolute())
             run("brew", "trust", "threadonium/tap")
+            policy = Path.home()/".config/threadonium-tap/clear-quarantine"
+            policy.parent.mkdir(parents=True, exist_ok=True)
+            policy.write_text("".join("org.example." + token + "\n" for token in tokens))
             run("brew", "myapps", "install", "--all")
             for token in tokens:
                 app = Path("/Applications", token + ".app")
                 assert app.is_dir(), app
+                attrs = subprocess.check_output(["/usr/bin/xattr", app], text=True)
+                assert "com.apple.quarantine" not in attrs.splitlines(), app
                 run("brew", "uninstall", "--cask", "threadonium/tap/" + token)
                 assert not app.exists(), app
             server.shutdown()
