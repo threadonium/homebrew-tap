@@ -1,13 +1,15 @@
-"""Maintain a GitHub Releases backed Homebrew tap. Requires Python 3.11+."""
+"""Maintain a macOS Homebrew tap. Requires Python 3.11+."""
 import argparse
+import base64
 import hashlib
 import json
 import os
-from pathlib import Path
 import re
 import subprocess
 import sys
 import tomllib
+from email.parser import Parser
+from pathlib import Path
 from urllib.parse import quote, unquote
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,14 +26,17 @@ def require(ok, message):
         raise ValueError(message)
 
 
-def fetch(repo):
+def github(repo, endpoint):
     require(re.fullmatch(REPO, repo, re.ASCII), "Invalid owner/repository")
-    url = f"https://api.github.com/repos/{repo}/releases/latest"
+    url = f"https://api.github.com/repos/{repo}/{endpoint}"
     token = os.getenv("GH_TOKEN")
     headers = ["-H", f"Authorization: Bearer {token}"] if token else []
-    data = subprocess.check_output(["curl", "-fsSL", "--retry", "3", "--max-time",
+    return subprocess.check_output(["curl", "-fsSL", "--retry", "3", "--max-time",
                                     "45", "--proto", "=https", *headers, url])
-    release = json.loads(data)
+
+
+def fetch(repo):
+    release = json.loads(github(repo, "releases/latest"))
     require(not release["draft"] and not release["prerelease"], "Not a stable release")
     return release
 
@@ -59,6 +64,13 @@ def config(token):
     require(c["release"]["channel"] == "stable", "Only stable releases supported")
     require(set(c["assets"]) in ({"universal"}, set(ARCHES), {"arm64"}, {"x86_64"}),
             "Specify universal or architecture-specific assets")
+    source = c["release"].get("source", "github")
+    require(source in ("github", "ego-cdn"), "Unsupported download source")
+    if source == "ego-cdn":
+        require(c["repo"] == "citrolabs/ego-lite" and set(c["assets"]) == {"arm64"}
+                and c["assets"]["arm64"].startswith("regex:") and c.get("bundle_id")
+                and re.fullmatch("[A-Z0-9]{10}", c.get("team_id", "")),
+                "Expected the signed Apple Silicon EgoLite package")
     for rule in c["assets"].values():
         if rule.startswith("regex:"):
             re.compile(rule[6:])
@@ -95,7 +107,46 @@ def semver(version):
     return tuple(map(int, version.split(".")))
 
 
+def ego_url(c, readme):
+    # README repeats the same button. Reject ambiguity or links outside the ARM CDN.
+    urls = set()
+    for name in re.findall(r'https://cdn\.ego\.app/setup/macos/arm64/([A-Za-z0-9_.-]+\.dmg)(?=["\x27)])', readme):
+        if re.fullmatch(c["assets"]["arm64"][6:], name):
+            urls.add("https://cdn.ego.app/setup/macos/arm64/" + name)
+    require(len(urls) == 1, f"Expected one distinct ARM DMG, found {len(urls)}")
+    return urls.pop()
+
+
+def ego_metadata(url):
+    raw = subprocess.check_output(["curl", "-fsSI", "--proto", "=https", "--retry", "3",
+                                   "--max-time", "45", url], text=True)
+    # Ignore a proxy's CONNECT response and read only the origin response.
+    status, _, body = raw.strip().split("\n\n")[-1].partition("\n")
+    require(status.split()[1] == "200", "Unexpected CDN status")
+    headers = Parser().parsestr(body)
+    version = headers.get("x-amz-meta-omaha-version", "")
+    sha = headers.get("x-amz-meta-sha256", "")
+    require(re.fullmatch("[0-9a-f]{64}", sha), "Invalid EgoLite SHA256")
+    return version, sha
+
+
+def ego_candidate(c, old, force):
+    data = json.loads(github(c["repo"], "readme"))
+    url = ego_url(c, base64.b64decode(data["content"]).decode())
+    version, sha = ego_metadata(url)
+    require(semver(version) >= semver(old.get("version", "0")), "Version rollback")
+    same = version == old.get("version")
+    if same:
+        require(sha == old["assets"]["arm64"]["sha256"], "EgoLite changed at the same version")
+    if force or not same or old["assets"]["arm64"]["url"] != url:
+        require(checksum(url) == sha, "EgoLite CDN digest mismatch")
+    return dict(version=version, tag=version, repo=c["repo"], name=c["name"],
+                assets={"arm64": dict(url=url, sha256=sha)})
+
+
 def candidate(c, old, force=False):
+    if c["release"].get("source") == "ego-cdn":
+        return ego_candidate(c, old, force)
     release = fetch(c["repo"])
     tag = release["tag_name"]
     require(re.fullmatch(r"[a-zA-Z0-9_.+-]+", tag), "Unsupported tag")
@@ -178,11 +229,12 @@ def catalog():
         t = data.stem
         lock = json.loads(data.read_text())
         assets = lock["assets"]
-        repo = next(iter(assets.values()))["url"].split("/releases/")[0]
         url = next(iter(assets.values()))["url"]
+        repo = lock.get("repo", url.split("/releases/")[0].removeprefix("https://github.com/"))
+        name = lock.get("name", repo.split("/")[-1])
         fmt = "tar.gz" if url.lower().endswith(".tar.gz") else url.split(".")[-1]
         arch = "通用" if "universal" in assets else " / ".join(assets)
-        rows.append(f'| [{repo.split("/")[-1]}]({repo}) | {lock["version"]} | {fmt.upper()} | '
+        rows.append(f'| [{name}](https://github.com/{repo}) | {lock["version"]} | {fmt.upper()} | '
                     f'{arch} | `brew install --cask threadonium/tap/{t}` |')
     readme.write_text(before + "<!-- apps -->\n" + "\n".join(rows) + "\n<!-- /apps -->" + after)
 

@@ -14,6 +14,12 @@ case "$*" in
     for file in "$root"/Casks/*.rb; do
       [[ -f "$file" ]] || continue
       token=$(basename "$file" .rb)
+      # Single-architecture generated casks should not block the rest of the tap.
+      required=$(awk '/^  depends_on arch: :(arm64|x86_64)$/ { print substr($3, 2) }' "$file")
+      if [[ -n "$required" && "$required" != "$(uname -m)" ]]; then
+        echo "跳过 ${token}（仅支持 ${required}）"
+        continue
+      fi
       brew install --cask --require-sha "$tap/$token"
     done
     ;;

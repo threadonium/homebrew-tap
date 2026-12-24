@@ -47,6 +47,16 @@ esac
         self.assertEqual([x for x in lines if x.startswith("upgrade ")],
                          ["upgrade --cask --require-sha threadonium/tap/test-a"])
 
+    def test_incompatible_arch_skipped(self):
+        (self.root/"Casks"/"test-a.rb").write_text("  depends_on arch: :arm64\n")
+        uname = self.root/"uname"
+        uname.write_text("#!/bin/sh\necho x86_64\n")
+        uname.chmod(0o755)
+        self.command("install", "--all")
+        calls = (self.root/"calls").read_text()
+        self.assertNotIn("test-a", calls)
+        self.assertIn("test-b", calls)
+
     def test_all(self):
         self.assertEqual(self.command("list"), "test-a\ntest-b")
         self.command("install", "--all")

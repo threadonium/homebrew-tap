@@ -31,3 +31,11 @@ gh run list --workflow update.yml
 4. 没有变化就不提交。分支在测试期间有新提交时普通推送会被拒绝，重新运行即可。不要强推。运行失败的通知可在 GitHub 个人 Settings → Notifications → Actions 调整。
 
 [Tests](https://github.com/threadonium/homebrew-tap/actions/workflows/test.yml) 对代码变更和 PR 运行单元测试、语法检查和六种本地构造的安装包测试。开发用的测试应用仅在临时 Mac 上安装。工作流不启动第三方 GUI，不验证首次运行授权或应用内部功能。
+
+## EgoLite
+
+[配置](../apps/egolite.toml) 使用专用来源 `ego-cdn`。脚本从 [EgoLite README](https://github.com/citrolabs/ego-lite#readme) 中提取唯一的官方 ARM64 DMG 链接。下载服务器的 `x-amz-meta-omaha-version` 和 `x-amz-meta-sha256` 提供版本和摘要。只处理 Apple Silicon 包。可运行 `python3 scripts/manage.py update egolite --dry-run` 检查。
+
+CDN 可能原址覆盖文件。即使链接不变，脚本也会检查版本。新版必须通过实际下载的 SHA256 校验、应用标识、版本、开发者签名、Gatekeeper 和 arm64 安装卸载测试。同版本换包、版本倒退或缺少摘要均停止发布。旧下载地址与新地址相同时无法取回历史安装包，跳过旧版升级测试。上游刚发布而 Tap 尚未更新时，Homebrew 可能报告校验不一致。请手动触发 Update tap 并填写 egolite，刷新 Tap 后重试，不要跳过校验。
+
+若已有手动安装的 `ego lite.app`，请先保存工作并退出浏览器。内容完全一致时可用 `brew install --cask --adopt threadonium/tap/egolite` 尝试接管。不一致时请保留原安装，先备份再决定如何迁移。Cask 只安装应用，不启动浏览器或修改其配置。

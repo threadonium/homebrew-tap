@@ -3,7 +3,7 @@
 [![更新](https://github.com/threadonium/homebrew-tap/actions/workflows/update.yml/badge.svg)](https://github.com/threadonium/homebrew-tap/actions/workflows/update.yml)
 [![测试](https://github.com/threadonium/homebrew-tap/actions/workflows/test.yml/badge.svg)](https://github.com/threadonium/homebrew-tap/actions/workflows/test.yml)
 
-在 Apple Silicon 和 Intel Mac 上用 Homebrew 管理 GitHub 发布的桌面软件。安装包直接来自上游，Tap 保存固定版本、下载地址、SHA256 和安装规则。此仓库由个人维护，与上游项目及 Homebrew 官方无隶属关系。
+在 Apple Silicon 和 Intel Mac 上用 Homebrew 管理桌面软件。安装包直接来自上游，Tap 保存固定版本、下载地址、SHA256 和安装规则。此仓库由个人维护，与上游项目及 Homebrew 官方无隶属关系。
 
 ## 快速开始
 
@@ -15,7 +15,7 @@ brew trust threadonium/tap
 brew myapps list
 ```
 
-按需选择命令。整套安装会包含以后加入本仓库的应用。日常更新仅处理已安装且未固定版本的本仓库软件。
+按需选择命令。整套安装会包含以后加入本仓库的应用，并跳过不支持当前芯片的单架构包。日常更新仅处理已安装且未固定版本的本仓库软件。
 
 | 操作 | 命令 |
 |---|---|
@@ -38,6 +38,7 @@ brew myapps list
 | [Sapphire](https://github.com/cshariq/Sapphire) | 3.7 | PKG | 通用 | `brew install --cask threadonium/tap/sapphire` |
 <!-- /apps -->
 
+- EgoLite 仅收录 Apple Silicon 版，需要 macOS 13 或更高版本。安装包来自项目 README 中的官方 CDN，[更新方式与迁移注意事项](docs/AUTOMATION.md#egolite)。
 - Sapphire 需要 macOS 14 或更新系统。PKG 通过系统安装器安装，可能要求管理员密码。
 - Filee 需要 macOS 13 或更新系统。DMG 只提供图形界面。当前版本尚未经过 Apple 公证，请阅读[首次启动说明](docs/TROUBLESHOOTING.md)。
 - 上述为应用的最低版本，Homebrew 自身的系统要求也适用。

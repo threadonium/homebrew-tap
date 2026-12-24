@@ -27,6 +27,11 @@ def check(lock):
         plist = path / "Contents/Info.plist"
         if c.get("bundle_id"):
             assert read("plutil", "-extract", "CFBundleIdentifier", "raw", plist) == c["bundle_id"]
+        if c.get("team_id"):
+            assert read("plutil", "-extract", "CFBundleShortVersionString", "raw", plist) == lock["version"]
+            requirement = f'anchor apple generic and certificate leaf[subject.OU] = "{c["team_id"]}"'
+            run("codesign", "--verify", "--deep", "-R=" + requirement, path)
+            run("spctl", "--assess", "--type", "execute", "--verbose=2", path)
         executable = read("plutil", "-extract", "CFBundleExecutable", "raw", plist)
         run("lipo", path / "Contents/MacOS" / executable, "-verify_arch", platform.machine())
     for receipt in receipts:
@@ -67,6 +72,12 @@ if __name__ == "__main__":
     run("brew", "install", "--cask", "--require-sha", full)
     check(new)
     remove()
+    # The EgoLite CDN replaces the file at the same URL. Never pass the
+    # new DMG to brew under an old checksum to simulate an upgrade.
+    if old and c["release"].get("source") == "ego-cdn":
+        if old["assets"]["arm64"]["url"] == new["assets"]["arm64"]["url"]:
+            print("Rolling CDN URL: previous build unavailable for upgrade test")
+            old = None
     if old:
         file.write_text(m.render(c, old))
         run("brew", "install", "--cask", "--require-sha", full)
