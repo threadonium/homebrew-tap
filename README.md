@@ -32,6 +32,9 @@ brew myapps list
 ## 自动维护的软件
 
 <!-- apps -->
+| 软件 | 版本 | 格式 | 架构 | 安装 |
+|---|---|---|---|---|
+| [Filee](https://github.com/KnifeLemon/Filee) | 2.8.0 | DMG | arm64 / x86_64 | `brew install --cask threadonium/tap/filee` |
 <!-- /apps -->
 
 - Sapphire 需要 macOS 14 或更新系统。PKG 通过系统安装器安装，可能要求管理员密码。

@@ -1,0 +1,16 @@
+{
+  "version": "2.8.0",
+  "tag": "v2.8.0",
+  "assets": {
+    "arm64": {
+      "url": "https://github.com/KnifeLemon/Filee/releases/download/v2.8.0/Filee-2.8.0-osx-arm64.dmg",
+      "id": 929448417,
+      "sha256": "dd6c801ce5b0438bc1587a2689295979b4339b0cb1e38f6dcc9fcc4551ed38ca"
+    },
+    "x86_64": {
+      "url": "https://github.com/KnifeLemon/Filee/releases/download/v2.8.0/Filee-2.8.0-osx-x64.dmg",
+      "id": 929448648,
+      "sha256": "79d35717fa3292a937af95711ae651abaeb04f078b17e5e8d1ab1641e8154e12"
+    }
+  }
+}
