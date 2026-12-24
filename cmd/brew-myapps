@@ -1,0 +1,41 @@
+#!/bin/bash
+# Manage only packages from this tap, using public Homebrew interfaces.
+set -euo pipefail
+tap=threadonium/tap
+root="$(brew --repository "$tap")"
+case "$*" in
+  list)
+    for file in "$root"/Casks/*.rb; do
+      [[ -f "$file" ]] && basename "$file" .rb
+    done
+    ;;
+  "install --all")
+    [[ -n "${HOMEBREW_NO_AUTO_UPDATE:-}" ]] || brew update
+    for file in "$root"/Casks/*.rb; do
+      [[ -f "$file" ]] || continue
+      token=$(basename "$file" .rb)
+      brew install --cask --require-sha "$tap/$token"
+    done
+    ;;
+  upgrade|outdated)
+    [[ -n "${HOMEBREW_NO_AUTO_UPDATE:-}" ]] || brew update
+    info=$(brew info --installed --cask --json=v2)
+    names=$(printf '%s' "$info" | /usr/bin/ruby -rjson -e '
+      JSON.parse(STDIN.read).fetch("casks").each do |c|
+        next unless c["tap"] == ARGV.first && c["installed"] && c["outdated"] && !c["pinned"]
+        puts c.fetch("full_token")
+      end' "$tap")
+    if [[ -z "$names" ]]; then
+      echo "没有需要更新的应用。"
+      exit 0
+    fi
+    while IFS= read -r name; do
+      if [[ "$1" == outdated ]]; then
+        echo "$name"
+      else
+        brew upgrade --cask --require-sha "$name"
+      fi
+    done <<< "$names"
+    ;;
+  *) echo 'Usage: brew myapps {list|install --all|outdated|upgrade}'; exit 2 ;;
+esac

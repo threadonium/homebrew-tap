@@ -1,0 +1,102 @@
+name: Update tap
+on:
+  schedule:
+    - cron: '17 8 * * *'
+      timezone: Asia/Shanghai
+  workflow_dispatch:
+    inputs:
+      app:
+        description: 单个软件 token，留空检查全部
+        type: string
+      dry_run:
+        description: 只检查和测试，不提交
+        type: boolean
+        default: false
+      verify:
+        description: 重新下载并测试已有版本
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths: ['apps/**', 'scripts/**', '.github/workflows/update.yml']
+permissions:
+  contents: read
+concurrency:
+  group: tap-update
+  cancel-in-progress: false
+jobs:
+  plan:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.check.outputs.matrix }}
+      changes: ${{ steps.check.outputs.changes }}
+      failed: ${{ steps.check.outputs.failed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -v
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP: ${{ inputs.app }}
+          VERIFY: ${{ inputs.verify }}
+        run: python3 scripts/ci.py plan
+  verify:
+    if: needs.plan.outputs.matrix != '[]'
+    name: verify ${{ matrix.app }} ${{ matrix.arch }}
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    runs-on: ${{ matrix.arch == 'arm64' && 'macos-26' || 'macos-26-intel' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.13'
+      - run: brew update && brew --version
+      - run: python tests/macos.py
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          HOMEBREW_NO_INSTALL_CLEANUP: '1'
+          APP: ${{ matrix.app }}
+          ARCH: ${{ matrix.arch }}
+          CHANGES: ${{ needs.plan.outputs.changes }}
+  publish:
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.matrix != '[]' && !inputs.dry_run }}
+    needs: [plan, verify]
+    permissions:
+      actions: read
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - run: python3 scripts/ci.py publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHANGES: ${{ needs.plan.outputs.changes }}
+      - name: Publish verified releases
+        run: |
+          git add README.md
+          for dir in versions Casks; do
+            if [ -d "$dir" ]; then git add "$dir"; fi
+          done
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Update verified macOS releases'
+          git push origin HEAD:main
+  report:
+    if: ${{ !cancelled() && needs.plan.outputs.failed != '[]' }}
+    needs: plan
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Failed checks $FAILED"; exit 1
+        env:
+          FAILED: ${{ needs.plan.outputs.failed }}

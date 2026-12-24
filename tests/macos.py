@@ -1,0 +1,79 @@
+"""Run only on disposable macOS runners. Never launch applications."""
+import json
+import os
+import platform
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import manage as m
+
+
+def run(*args):
+    print("+", *args, flush=True)
+    subprocess.run(args, check=True)
+
+
+def read(*args):
+    return subprocess.check_output(args, text=True).strip()
+
+
+def check(lock):
+    record = json.loads(read("brew", "info", "--cask", "--json=v2", full))["casks"][0]
+    assert record["installed"] == lock["version"], record
+    if path:
+        assert path.is_dir(), path
+        plist = path / "Contents/Info.plist"
+        if c.get("bundle_id"):
+            assert read("plutil", "-extract", "CFBundleIdentifier", "raw", plist) == c["bundle_id"]
+        executable = read("plutil", "-extract", "CFBundleExecutable", "raw", plist)
+        run("lipo", "-verify_arch", platform.machine(), path / "Contents/MacOS" / executable)
+    for receipt in receipts:
+        run("pkgutil", "--pkg-info", receipt)
+
+
+def remove():
+    run("brew", "uninstall", "--cask", full)
+    if path:
+        assert not path.exists(), path
+    for receipt in receipts:
+        assert receipt not in read("pkgutil", "--pkgs").splitlines()
+
+
+if __name__ == "__main__":
+    if os.getenv("RUNNER_ENVIRONMENT") != "github-hosted" or platform.system() != "Darwin":
+        sys.exit("Requires disposable GitHub-hosted macOS runner")
+    token = os.environ["APP"]
+    assert platform.machine() == os.environ["ARCH"]
+    c = m.config(token)
+    full = "threadonium/tap/" + token
+    target = c["install"]["target"]
+    app = Path(target).name if target.endswith(".app") else c["install"].get("app")
+    path = Path("/Applications") / app if app else None
+    receipts = c.get("uninstall", {}).get("pkgutil", [])
+    new = json.loads(os.environ["CHANGES"])[token]
+    oldfile, _ = m.paths(token)
+    old = json.loads(oldfile.read_text()) if oldfile.exists() else None
+    if not old or old["version"] == new["version"]:
+        old = json.loads(Path("tests/previous.json").read_text()).get(token)
+    run("brew", "tap", "threadonium/tap", str(m.ROOT))
+    run("brew", "trust", "threadonium/tap")
+    root = Path(read("brew", "--repository", "threadonium/tap"))
+    (root / "Casks").mkdir(exist_ok=True)
+    file = root / "Casks" / f"{token}.rb"
+    file.write_text(m.render(c, new))
+    run("brew", "myapps", "list")
+    run("brew", "install", "--cask", "--require-sha", full)
+    check(new)
+    remove()
+    if old:
+        file.write_text(m.render(c, old))
+        run("brew", "install", "--cask", "--require-sha", full)
+        check(old)
+        file.write_text(m.render(c, new))
+        run("brew", "myapps", "outdated")
+        run("brew", "myapps", "upgrade")
+        check(new)
+        remove()

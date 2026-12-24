@@ -1,0 +1,19 @@
+name = "Filee"
+token = "filee"
+repo = "KnifeLemon/Filee"
+desc = "Offline file converter"
+min_macos = "13.0"
+bundle_id = "com.filee.app"
+caveats = "The macOS build is not notarized. Check its source before allowing the first launch in System Settings > Privacy & Security. This DMG provides the GUI only."
+
+[release]
+channel = "stable"
+strip_prefix = "v"
+
+[assets]
+arm64 = "Filee-{version}-osx-arm64.dmg"
+x86_64 = "Filee-{version}-osx-x64.dmg"
+
+[install]
+type = "app"
+target = "Filee.app"

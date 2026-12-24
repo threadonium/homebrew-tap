@@ -1,0 +1,24 @@
+{
+  "sapphire": {
+    "version": "3.6",
+    "assets": {
+      "universal": {
+        "url": "https://github.com/cshariq/Sapphire/releases/download/v3.6/Sapphire.pkg",
+        "sha256": "0075cef44854db4b3fe094204edb7a8aa409e77199bb6e28f29428d2e5793763"
+      }
+    }
+  },
+  "filee": {
+    "version": "2.7.0",
+    "assets": {
+      "arm64": {
+        "url": "https://github.com/KnifeLemon/Filee/releases/download/v2.7.0/Filee-2.7.0-osx-arm64.dmg",
+        "sha256": "19361b0228d042493d4ce1b17d601942642e517937c585753b4f0cc90256ef5d"
+      },
+      "x86_64": {
+        "url": "https://github.com/KnifeLemon/Filee/releases/download/v2.7.0/Filee-2.7.0-osx-x64.dmg",
+        "sha256": "8c829b70933e6eb13bb4d2377d5a9280f262786289ebe227d01fc75dac7fdc91"
+      }
+    }
+  }
+}

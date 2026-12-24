@@ -1,0 +1,21 @@
+name = "Sapphire"
+token = "sapphire"
+repo = "cshariq/Sapphire"
+desc = "Notch customization and window management"
+min_macos = "14.0"
+bundle_id = "com.cshariq.sapphire"
+
+[release]
+channel = "stable"
+strip_prefix = "v"
+
+[assets]
+universal = "Sapphire.pkg"
+
+[install]
+type = "pkg"
+target = "Sapphire.pkg"
+app = "Sapphire.app"
+
+[uninstall]
+pkgutil = ["com.cshariq.sapphire"]
