@@ -1,6 +1,47 @@
 # threadonium / tap
 
-个人 macOS Homebrew 仓库，支持 Apple Silicon 和 Intel。安装包直接来自各项目的 GitHub Releases。
+[![更新](https://github.com/threadonium/homebrew-tap/actions/workflows/update.yml/badge.svg)](https://github.com/threadonium/homebrew-tap/actions/workflows/update.yml)
+[![测试](https://github.com/threadonium/homebrew-tap/actions/workflows/test.yml/badge.svg)](https://github.com/threadonium/homebrew-tap/actions/workflows/test.yml)
+
+在 Apple Silicon 和 Intel Mac 上用 Homebrew 管理 GitHub 发布的桌面软件。安装包直接来自上游，Tap 保存固定版本、下载地址、SHA256 和安装规则。此仓库由个人维护，与上游项目及 Homebrew 官方无隶属关系。
+
+## 快速开始
+
+已手动安装过这些应用的用户请先看[迁移说明](docs/TROUBLESHOOTING.md)。首次使用需要新版 [Homebrew](https://brew.sh/)。第三方 Tap 的代码以你的用户权限运行，请先审阅代码。
+
+```sh
+brew tap threadonium/tap
+brew trust threadonium/tap
+brew myapps list
+```
+
+按需选择命令。整套安装会包含以后加入本仓库的应用。日常更新仅处理已安装且未固定版本的本仓库软件。
+
+| 操作 | 命令 |
+|---|---|
+| 安装单个 | `brew install --cask threadonium/tap/filee` |
+| 选择多个 | `brew install --cask sapphire filee` |
+| 安装整套 | `brew myapps install --all` |
+| 检查更新 | `brew myapps outdated` |
+| 更新已安装项 | `brew myapps upgrade` |
+| 升级单个 | `brew upgrade --cask threadonium/tap/sapphire` |
+| 卸载单个 | `brew uninstall --cask threadonium/tap/filee` |
+
+也可以跳过整仓信任，直接用下面列表中的全名安装单项。扩展命令可单独授权 `brew trust --command threadonium/tap/myapps`。若存在同名软件请使用全名。[Homebrew 信任说明](https://docs.brew.sh/Tap-Trust)
+
+## 自动维护的软件
 
 <!-- apps -->
 <!-- /apps -->
+
+- Sapphire 需要 macOS 14 或更新系统。PKG 通过系统安装器安装，可能要求管理员密码。
+- Filee 需要 macOS 13 或更新系统。DMG 只提供图形界面。当前版本尚未经过 Apple 公证，请阅读[首次启动说明](docs/TROUBLESHOOTING.md)。
+- 上述为应用的最低版本，Homebrew 自身的系统要求也适用。
+
+## 维护
+
+北京时间每天 08:17 检查最新稳定版。新版本在适用架构的临时 Mac 上通过安装测试后，机器人更新本仓库。你的 Mac 只在你运行更新命令时升级。若设置了 `HOMEBREW_NO_AUTO_UPDATE`，请先手动运行 `brew update`。
+
+[添加软件](docs/ADD_APP.md) · [配置参考](docs/CONFIGURATION.md) · [定时与手动更新](docs/AUTOMATION.md) · [迁移和排错](docs/TROUBLESHOOTING.md)
+
+仓库脚本和文档采用 [MIT 许可](LICENSE)。应用及其安装包由各上游项目按各自许可提供。

@@ -8,7 +8,7 @@ import re
 import subprocess
 import sys
 import tomllib
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 ROOT = Path(__file__).resolve().parents[1]
 TOKEN = r"[a-z0-9][a-z0-9-]*"
@@ -106,9 +106,9 @@ def candidate(c, old, force=False):
     for arch, rule in c["assets"].items():
         a = select(rule, release, version)
         url = f"https://github.com/{c['repo']}/releases/download/{quote(tag)}/{quote(a['name'])}"
-        require(a["browser_download_url"] == url, "Unexpected asset URL")
+        require(unquote(a["browser_download_url"]) == unquote(url), "Unexpected asset URL")
         if a["name"].lower().endswith(".pkg"):
-            require(c["install"]["target"] == a["name"], "Direct PKG must match target")
+            require(c["install"]["target"].replace("{version}", version).replace("{tag}", tag) == a["name"], "Direct PKG must match target")
         previous = old.get("assets", {}).get(arch)
         digest = a.get("digest")
         if same and previous:
@@ -146,7 +146,8 @@ def render(c, lock):
     if len(assets) == 1 and "universal" not in assets:
         lines.append("  depends_on arch: " + (":arm64" if "arm64" in assets else ":x86_64"))
     kind = c["install"]["type"]
-    lines += ["", "  " + kind + " " + ruby(c["install"]["target"])]
+    target = c["install"]["target"].replace("{version}", lock["version"]).replace("{tag}", lock.get("tag", ""))
+    lines += ["", "  " + kind + " " + ruby(target)]
     if kind == "pkg":
         ids = [r"^" + re.escape(i) + "$" for i in c["uninstall"]["pkgutil"]]
         lines += ["", "  uninstall pkgutil: " + ruby(ids)]
@@ -178,7 +179,8 @@ def catalog():
         lock = json.loads(data.read_text())
         assets = lock["assets"]
         repo = next(iter(assets.values()))["url"].split("/releases/")[0]
-        fmt = next(iter(assets.values()))["url"].split("/")[-1].split(".")[-1]
+        url = next(iter(assets.values()))["url"]
+        fmt = "tar.gz" if url.lower().endswith(".tar.gz") else url.split(".")[-1]
         arch = "通用" if "universal" in assets else " / ".join(assets)
         rows.append(f'| [{repo.split("/")[-1]}]({repo}) | {lock["version"]} | {fmt.upper()} | '
                     f'{arch} | `brew install --cask threadonium/tap/{t}` |')

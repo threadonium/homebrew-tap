@@ -48,7 +48,7 @@ if __name__ == "__main__":
     assert platform.machine() == os.environ["ARCH"]
     c = m.config(token)
     full = "threadonium/tap/" + token
-    target = c["install"]["target"]
+    target = c["install"]["target"].replace("{version}", json.loads(os.environ["CHANGES"])[token]["version"]).replace("{tag}", json.loads(os.environ["CHANGES"])[token]["tag"])
     app = Path(target).name if target.endswith(".app") else c["install"].get("app")
     path = Path("/Applications") / app if app else None
     receipts = c.get("uninstall", {}).get("pkgutil", [])
