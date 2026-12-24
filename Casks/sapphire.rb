@@ -13,4 +13,23 @@ cask "sapphire" do
   pkg "Sapphire.pkg"
 
   uninstall pkgutil: ["^com\\.cshariq\\.sapphire$"]
+
+  postflight do
+    policy = File.expand_path("~/.config/threadonium-tap/clear-quarantine")
+    bundle = "com.cshariq.sapphire"
+    next unless File.file?(policy) && !File.symlink?(policy) && File.owned?(policy)
+    next unless File.readlines(policy, chomp: true).include?(bundle)
+
+    app = File.join("/Applications", "Sapphire.app")
+    next unless File.directory?(app) && !File.symlink?(app)
+    plist = File.join(app, "Contents/Info.plist")
+    result = system_command "/usr/bin/plutil",
+                            args: ["-extract", "CFBundleIdentifier", "raw", plist],
+                            must_succeed: false
+    next unless result&.stdout&.strip == bundle
+
+    # -s keeps recursive removal from following links outside the bundle.
+    system_command "/usr/bin/xattr", args: ["-drs", "com.apple.quarantine", app],
+                                    must_succeed: false
+  end
 end

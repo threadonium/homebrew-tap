@@ -36,6 +36,7 @@ brew myapps list
 |---|---|---|---|---|
 | [EgoLite](https://github.com/citrolabs/ego-lite) | 0.6.6.28 | DMG | arm64 | `brew install --cask threadonium/tap/egolite` |
 | [Filee](https://github.com/KnifeLemon/Filee) | 2.8.0 | DMG | arm64 / x86_64 | `brew install --cask threadonium/tap/filee` |
+| [folia-major](https://github.com/chthollyphile/folia-major) | 0.8.4 | DMG | arm64 | `brew install --cask threadonium/tap/folia` |
 | [Sapphire](https://github.com/cshariq/Sapphire) | 3.7 | PKG | 通用 | `brew install --cask threadonium/tap/sapphire` |
 <!-- /apps -->
 

@@ -1,0 +1,11 @@
+{
+  "version": "0.8.4",
+  "tag": "v0.8.4",
+  "assets": {
+    "arm64": {
+      "url": "https://github.com/chthollyphile/folia-major/releases/download/v0.8.4/Folia-0.8.4-arm64.dmg",
+      "id": 877336658,
+      "sha256": "8a48a2d0c4a7ca9f4af88966d1f300cbab2feb2c4ed256550f9df7c22a9a2a3d"
+    }
+  }
+}
