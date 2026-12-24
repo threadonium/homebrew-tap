@@ -39,3 +39,13 @@ gh run list --workflow update.yml
 CDN 可能原址覆盖文件。即使链接不变，脚本也会检查版本。新版必须通过实际下载的 SHA256 校验、应用标识、版本、开发者签名、Gatekeeper 和 arm64 安装卸载测试。同版本换包、版本倒退或缺少摘要均停止发布。旧下载地址与新地址相同时无法取回历史安装包，跳过旧版升级测试。上游刚发布而 Tap 尚未更新时，Homebrew 可能报告校验不一致。请手动触发 Update tap 并填写 egolite，刷新 Tap 后重试，不要跳过校验。
 
 若已有手动安装的 `ego lite.app`，请先保存工作并退出浏览器。内容完全一致时可用 `brew install --cask --adopt threadonium/tap/egolite` 尝试接管。不一致时请保留原安装，先备份再决定如何迁移。Cask 只安装应用，不启动浏览器或修改其配置。
+
+## 隔离属性
+
+本仓库生成的 Cask 在安装、重新安装和升级时运行 Homebrew 的 postflight。普通的 `brew install --cask`、`brew upgrade` 与 `brew myapps` 都适用。单独运行 `brew update`、应用内升级和手动拖入的应用不会触发处理。
+
+默认不清除。个人配置文件为 `~/.config/threadonium-tap/clear-quarantine`，每行一个准确的应用 Bundle ID，不支持通配符。文件必须归当前用户所有且不能是符号链接。可从对应的 `apps/*.toml` 中查找 `bundle_id`。若决定信任某个应用以及它的后续版本，可用文本编辑器将该 ID 加入文件。删除对应行可取消后续处理，移走该文件可全部关闭。关闭不会恢复已移除的属性。
+
+安装包仍须通过 Homebrew SHA256 校验。安装后只处理本次安装的应用，核对 Info.plist 的标识后执行 `/usr/bin/xattr -drs com.apple.quarantine`。其中 `-s` 避免沿符号链接修改外部目标。不会请求额外管理员权限，遇到权限限制会保留失败项并打印错误。PKG 仅处理配置中列出的主应用。不会遍历整个 Applications 目录或清除其他扩展属性。
+
+这会减少 macOS 对下载应用的首次启动检查。文件摘要无法证明发布者身份，尤其要留意未经签名或公证的软件。[Apple 的安全说明](https://support.apple.com/zh-cn/102445)

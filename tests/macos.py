@@ -32,6 +32,9 @@ def check(lock):
             requirement = f'anchor apple generic and certificate leaf[subject.OU] = "{c["team_id"]}"'
             run("codesign", "--verify", "--deep", "-R=" + requirement, path)
             run("spctl", "--assess", "--type", "execute", "--verbose=2", path)
+        if token in ("folia", "mirage"):
+            assert read("plutil", "-extract", "CFBundleShortVersionString", "raw", plist) == lock["version"]
+            assert "com.apple.quarantine" not in read("/usr/bin/xattr", path).splitlines()
         executable = read("plutil", "-extract", "CFBundleExecutable", "raw", plist)
         run("lipo", path / "Contents/MacOS" / executable, "-verify_arch", platform.machine())
     for receipt in receipts:
@@ -62,6 +65,10 @@ if __name__ == "__main__":
     old = json.loads(oldfile.read_text()) if oldfile.exists() else None
     if not old or old["version"] == new["version"]:
         old = json.loads(Path("tests/previous.json").read_text()).get(token)
+    if token in ("folia", "mirage"):
+        policy = Path.home()/".config/threadonium-tap/clear-quarantine"
+        policy.parent.mkdir(parents=True, exist_ok=True)
+        policy.write_text(c["bundle_id"] + "\n")
     run("brew", "tap", "threadonium/tap", str(m.ROOT))
     run("brew", "trust", "threadonium/tap")
     root = Path(read("brew", "--repository", "threadonium/tap"))

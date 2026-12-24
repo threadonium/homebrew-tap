@@ -59,7 +59,8 @@ def config(token):
     c = tomllib.loads((ROOT / "apps" / f"{token}.toml").read_text())
     require(c["token"] == token, "Token must match filename")
     require(re.fullmatch(REPO, c["repo"], re.ASCII), "Invalid repository")
-    require(c["name"] and c["desc"] and c["min_macos"].removesuffix(".0") in MACOS,
+    require(c["name"] and c["desc"] and re.fullmatch(r"[0-9]+(?:[.][0-9]+)?", c["min_macos"])
+            and c["min_macos"].split(".")[0] in MACOS,
             "Missing metadata or invalid macOS version")
     require(c["release"]["channel"] == "stable", "Only stable releases supported")
     require(set(c["assets"]) in ({"universal"}, set(ARCHES), {"arm64"}, {"x86_64"}),
@@ -180,6 +181,34 @@ def ruby(value):
     return json.dumps(value, ensure_ascii=False).replace("#", r"\#")
 
 
+def postflight(c, target):
+    """Render an opt-in hook for the specific bundle this cask installs."""
+    bundle = c.get("bundle_id")
+    app = Path(target).name if c["install"]["type"] == "app" else c["install"].get("app")
+    if not bundle or not app:
+        return []
+    require(Path(app).name == app and app.endswith(".app"), "Invalid app name")
+    directory = '"/Applications"' if c["install"]["type"] == "pkg" else "appdir"
+    return ["", "  postflight do",
+            '    policy = File.expand_path("~/.config/threadonium-tap/clear-quarantine")',
+            f'    bundle = {ruby(bundle)}',
+            '    next unless File.file?(policy) && !File.symlink?(policy) && File.owned?(policy)',
+            '    next unless File.readlines(policy, chomp: true).include?(bundle)',
+            '',
+            f'    app = File.join({directory}, {ruby(app)})',
+            '    next unless File.directory?(app) && !File.symlink?(app)',
+            '    plist = File.join(app, "Contents/Info.plist")',
+            '    result = system_command "/usr/bin/plutil",',
+            '                            args: ["-extract", "CFBundleIdentifier", "raw", plist],',
+            '                            must_succeed: false',
+            '    next unless result&.stdout&.strip == bundle',
+            '',
+            '    # -s keeps recursive removal from following links outside the bundle.',
+            '    system_command "/usr/bin/xattr", args: ["-drs", "com.apple.quarantine", app],',
+            '                                    must_succeed: false',
+            '  end']
+
+
 def render(c, lock):
     assets = lock["assets"]
     lines = [MARK, f'cask {ruby(c["token"])} do', f'  version {ruby(lock["version"])}']
@@ -193,15 +222,21 @@ def render(c, lock):
             lines.append("  end")
     lines += ["", "  name " + ruby(c["name"]), "  desc " + ruby(c["desc"]),
               "  homepage " + ruby("https://github.com/" + c["repo"]), "",
-              "  depends_on macos: :" + MACOS[c["min_macos"].removesuffix(".0")]]
+              "  depends_on macos: :" + MACOS[c["min_macos"].split(".")[0]]]
     if len(assets) == 1 and "universal" not in assets:
         lines.append("  depends_on arch: " + (":arm64" if "arm64" in assets else ":x86_64"))
     kind = c["install"]["type"]
     target = c["install"]["target"].replace("{version}", lock["version"]).replace("{tag}", lock.get("tag", ""))
+    minimum = c["min_macos"].removesuffix(".0")
+    if "." in minimum:
+        lines += ["", "  preflight do",
+                  f'    raise "Requires macOS {minimum} or later" if MacOS.version < "{minimum}"',
+                  "  end"]
     lines += ["", "  " + kind + " " + ruby(target)]
     if kind == "pkg":
         ids = [r"^" + re.escape(i) + "$" for i in c["uninstall"]["pkgutil"]]
         lines += ["", "  uninstall pkgutil: " + ruby(ids)]
+    lines += postflight(c, target)
     if c.get("caveats"):
         lines += ["", "  caveats " + ruby(c["caveats"])]
     return "\n".join(lines + ["end", ""])

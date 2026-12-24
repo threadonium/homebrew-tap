@@ -66,6 +66,7 @@ class Releases(unittest.TestCase):
 
     def test_partial_publication(self):
         changes = json.loads((m.ROOT/"tests/previous.json").read_text())
+        changes = {k: changes[k] for k in ("filee", "sapphire")}
         jobs = [{"name": f"verify {token} {arch}",
                  "conclusion": "cancelled" if (token, arch) == ("filee", "arm64") else "success"}
                 for token in changes for arch in m.ARCHES]

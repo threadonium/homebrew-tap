@@ -1,0 +1,18 @@
+name = "Folia"
+token = "folia"
+repo = "chthollyphile/folia-major"
+desc = "Desktop music player"
+min_macos = "12.0"
+bundle_id = "top.izuna.foliamajor"
+caveats = "The upstream macOS build is not notarized. Review its source before opening."
+
+[release]
+channel = "stable"
+strip_prefix = "v"
+
+[assets]
+arm64 = "Folia-{version}-arm64.dmg"
+
+[install]
+type = "app"
+target = "Folia.app"

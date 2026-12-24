@@ -1,0 +1,18 @@
+name = "Mirage"
+token = "mirage"
+repo = "laobamac/MirageWallpaper"
+desc = "Live wallpaper player"
+min_macos = "14.2"
+bundle_id = "cn.laobamac.Mirage"
+team_id = "2F593PMM9M"
+
+[release]
+channel = "stable"
+strip_prefix = "v"
+
+[assets]
+arm64 = 'regex:Mirage-[0-9]+-[0-9a-f]+-macOS-arm64\.zip'
+
+[install]
+type = "app"
+target = "Mirage.app"

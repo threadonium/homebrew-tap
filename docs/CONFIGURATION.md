@@ -27,8 +27,8 @@ target = "Viewer/Example Reader.app"
 | name / desc | 显示名和一句简短介绍 |
 | token | 与配置文件名一致，小写字母、数字和短横线，首字符不能为短横线 |
 | repo | GitHub 的 owner/repository，使用大小写一致的正式路径 |
-| min_macos | macOS 主版本，如 13、14、15、26，使用字符串，允许以 .0 结尾 |
-| bundle_id | 可选。设置后在测试安装时核对应用标识 |
+| min_macos | macOS 主版本，如 13、14、15、26，使用字符串，允许以 .0 结尾。有明确小版本要求时可填 14.2 等，安装前会检查 |
+| bundle_id | 可选。设置后在测试安装时核对应用标识，并支持本机按应用配置隔离属性 |
 | caveats | 可选。安装时显示的说明，放在第一个表头之前 |
 | release | 使用 latest 稳定版。标签 v1.2.3 填前缀 v，纯数字版本填空字符串。去掉前缀后只接受数字和点 |
 | assets | 填 universal、单个架构，或同时填 arm64 和 x86_64。每项必须唯一匹配 |

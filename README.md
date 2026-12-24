@@ -40,9 +40,15 @@ brew myapps list
 <!-- /apps -->
 
 - EgoLite 仅收录 Apple Silicon 版，需要 macOS 13 或更高版本。安装包来自项目 README 中的官方 CDN，[更新方式与迁移注意事项](docs/AUTOMATION.md#egolite)。
+- [Folia](https://github.com/chthollyphile/folia-major/releases/latest) 使用 Apple Silicon DMG，最低 macOS 12。上游说明当前构建尚未公证。
+- [Mirage](https://github.com/laobamac/MirageWallpaper/releases/latest) 使用 Apple Silicon ZIP，最低 macOS 14.2。只安装主应用，编辑器等可选组件由应用自行管理。
 - Sapphire 需要 macOS 14 或更新系统。PKG 通过系统安装器安装，可能要求管理员密码。
 - Filee 需要 macOS 13 或更新系统。DMG 只提供图形界面。当前版本尚未经过 Apple 公证，请阅读[首次启动说明](docs/TROUBLESHOOTING.md)。
 - 上述为应用的最低版本，Homebrew 自身的系统要求也适用。
+
+## 安装后的隔离属性
+
+默认保留 macOS 的隔离属性。若本机已在 [个人清单](docs/AUTOMATION.md#隔离属性) 中列出应用，安装或升级完成后会自动移除该应用包内的 `com.apple.quarantine`。这会减少 macOS 首次打开下载应用时的检查，请只对信任的软件启用。
 
 ## 维护
 

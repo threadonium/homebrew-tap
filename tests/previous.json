@@ -20,5 +20,23 @@
         "sha256": "8c829b70933e6eb13bb4d2377d5a9280f262786289ebe227d01fc75dac7fdc91"
       }
     }
+  },
+  "folia": {
+    "version": "0.8.2",
+    "assets": {
+      "arm64": {
+        "url": "https://github.com/chthollyphile/folia-major/releases/download/v0.8.2/Folia-0.8.2-arm64.dmg",
+        "sha256": "713fb5c1d5ee7980442f2d8e77e09661fa5be16632946d74d2ae3c2812dfd8a3"
+      }
+    }
+  },
+  "mirage": {
+    "version": "1.1.6",
+    "assets": {
+      "arm64": {
+        "url": "https://github.com/laobamac/MirageWallpaper/releases/download/v1.1.6/Mirage-573-1ae3fa8bd081-macOS-arm64.zip",
+        "sha256": "06ec82af564c4fb2ce0b97b960047e8e7830fbc56f83039d806c1083928fda82"
+      }
+    }
   }
 }
